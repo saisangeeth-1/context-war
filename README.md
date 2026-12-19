@@ -2,7 +2,7 @@
 
 Mission 01 / Klymb Vibe Code Hackathon, December 19–20, 2026.
 
-**Checkpoint M1: API foundation.** This is a new project, independent of Smart Fleet, JARVIS, and any other project. It is not yet ready for judging. No public deployment, live provider call, independent rule verifier, benchmark, or frontend has been completed.
+**Checkpoint M2: live Gemini baseline verified locally.** The offline suite passed all 22 tests. A live `POST /api/context-war` for `examples/eligible.json` returned `{"decision":"eligible","evidence":["D1","D3","D5"]}` and earned 100/100 against the synthetic fixture. The request took 793.1 ms end to end, and Gemini reported 410 total tokens. See [TEST_REPORT.md](TEST_REPORT.md) for both live calls and the verification limits.
 
 ## Challenge
 
@@ -15,7 +15,7 @@ The public rules confirm the route and output but do not specify exact request f
 Our provisional request uses `case_id`, `question`, and `documents` containing `id` and `text`.
 Confirm or adapt these names against any official starter files before submission.
 
-## Architecture at M1
+## Baseline architecture
 
 ```
 HTTP request → Pydantic input validation → DecisionProvider → Gemini (stateless)
@@ -24,19 +24,19 @@ HTTP request → Pydantic input validation → DecisionProvider → Gemini (stat
 
 The model receives the entire document packet. No database, RAG, account system, or custom model training is required.
 The provider prompt describes precedence, corrections, disqualifying conditions, and insufficient evidence.
-These instructions are **not** proof that the model follows them. M2/M3 will measure the baseline and implement structured fact/rule extraction, deterministic verification, conflict resolution and minimal evidence selection.
+The M2 run measured one synthetic case. Structured fact and rule extraction, deterministic verification, conflict resolution and minimal evidence selection remain future work.
 The scoring helper supports independent decision points and best matching accepted evidence sets.
 
 ## Local setup
 
-Python 3.12 recommended. Start in this repository's root.
+Python 3.12 is recommended. M2 was verified on Windows with Python 3.11.5. Start in this repository's root.
 
 Windows PowerShell:
 
 ```powershell
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-Copy-Item .env.example .env
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
 macOS/Linux:
@@ -44,10 +44,10 @@ macOS/Linux:
 ```bash
 python3.12 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
-cp .env.example .env
+test -f .env || cp .env.example .env
 ```
 
-Open [Google AI Studio](https://aistudio.google.com/apikey), create an independent unbilled project and key, then confirm free-tier availability in the project and rate-limits dashboard. Put the key in **local** `.env` (never upload or commit it). Leave billing disabled. The configured model is `gemini-3.5-flash-lite`. The choice is provisional until quota and model availability are verified using the actual project. Google lists free text input and output for this model on its [pricing page](https://aistudio.google.com/docs/pricing#gemini-3.5-flash-lite).
+Create an unbilled project and key, then confirm free-tier access and disabled paid billing before making inference requests. Put the key in the ignored local `.env`. The M2 project successfully used `gemini-3.5-flash-lite` after the participant confirmed both settings. Quota and access depend on the project. [Google AI Studio](https://aistudio.google.com/apikey) · [Gemini pricing](https://aistudio.google.com/docs/pricing#gemini-3.5-flash-lite)
 
 Run using your virtual environment's Python:
 

@@ -27,3 +27,13 @@ Development decisions and observations:
 - A deprecation warning from Starlette's test client was observed but did not fail the test suite. Revisit if dependencies change.
 
 No API key, account details or real student data were used.
+
+## 2026-12-19 — M2 live Gemini and baseline verification
+
+The participant asked Codex to preserve M1, rerun the offline suite and verify the configured Gemini model through a minimal request and the local FastAPI route. They required free-tier usage, the existing API contract and an M2 Git checkpoint. They configured the ignored `.env` and confirmed free-tier access with paid billing disabled before inference.
+
+- Created the project virtual environment using the available Python 3.11.5 installation and installed the existing runtime and test requirements. Both test runners passed all 22 tests.
+- Sent the prompt `Reply with OK.` to `gemini-3.5-flash-lite` in a stateless request with minimal thinking and a 16-token output limit. Gemini completed the request with HTTP 200 and reported 7 total tokens.
+- Started local Uvicorn and sent `examples/eligible.json` through the judging route. The model received the existing `BASELINE_PROMPT` and complete synthetic packet. Gemini completed the request with HTTP 200 and reported 410 total tokens.
+- Validated the live `eligible` decision and evidence IDs `D1`, `D3` and `D5`. The competition formula awarded 100/100 against the synthetic fixture. Timing and usage are in [TEST_REPORT.md](TEST_REPORT.md).
+- Used a temporary HTTP transport wrapper to measure the live provider response. It passed through the production adapter's request and response and recorded only status, timing and allowlisted metadata. The verification kept the M1 request schema, response schema and model prompt intact.
