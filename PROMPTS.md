@@ -37,3 +37,12 @@ The participant asked Codex to preserve M1, rerun the offline suite and verify t
 - Started local Uvicorn and sent `examples/eligible.json` through the judging route. The model received the existing `BASELINE_PROMPT` and complete synthetic packet. Gemini completed the request with HTTP 200 and reported 410 total tokens.
 - Validated the live `eligible` decision and evidence IDs `D1`, `D3` and `D5`. The competition formula awarded 100/100 against the synthetic fixture. Timing and usage are in [TEST_REPORT.md](TEST_REPORT.md).
 - Used a temporary HTTP transport wrapper to measure the live provider response. It passed through the production adapter's request and response and recorded only status, timing and allowlisted metadata. The verification kept the M1 request schema, response schema and model prompt intact.
+
+## 2026-12-19 — M3 proof-first reasoning
+
+The participant asked Codex to preserve the selectable model-only baseline and the two-field judging response. The request specified a separate sourced extraction, deterministic rules, minimal evidence, labelled fictional packets, and paired benchmarking within confirmed remaining free-tier quota.
+
+- Preserved the M2 baseline prompt verbatim. Added `EXTRACTION_PROMPT` in `backend/app/prompts.py`. Its opening instruction is “Extract sourced claims for a deterministic checker. Do not decide eligibility.” It requires verbatim excerpts, target scoping, explicit correction links, and an unsupported issue when the rules cannot be faithfully represented.
+- Used typed Python predicates, exact decimal comparisons, official-record precedence, exception proofs, and bounded evidence-set minimization. Chose a conservative supersession rule that requires an explicit old-document ID and matching prior citation. Added an allowlist of small number words after reviewing M2's natural-language backlog record.
+- Used `proof_first` as the default with a selectable `baseline` mode. When a supported proof cannot be produced, the engine records the fallback reason internally and uses the M2 provider if enabled. Provider outages retain HTTP error status.
+- Wrote the labels for all 24 packets before model evaluation. Covered the required outcomes and edge cases, including a pair where the CGPA alone changes and distractors that instruct the model to falsify the answer. The representative set covers an inclusive boundary, an official conflict, and a denied exception.

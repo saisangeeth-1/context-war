@@ -1,5 +1,29 @@
 # Test report
 
+## M3 — 2026-12-19
+
+### Offline verification
+
+Started on clean M2 commit `2bc8dac`. All 22 existing tests passed before changes. The final suite used the same Windows Python 3.11.5 virtual environment as M2. The existing Starlette TestClient/HTTPX deprecation warning remains.
+
+| Check | Result |
+| --- | --- |
+| `python -m unittest discover -s tests` | 46 passed in 0.131 s |
+| `python -m pytest -q` | 46 passed and 36 subtests passed in 0.52 s |
+| `python -m pip check` | No broken requirements found |
+
+Controlled fixtures cover citation validation, threshold boundaries, numeric word and literal handling, draft and correction precedence, unresolved official conflicts, category membership, Boolean exceptions, proofs over five IDs, deterministic minimum unions, fallback validation and exact route output. Mock transport tests assert the complete packet is sent and distinguish provider HTTP errors from proof fallbacks.
+
+The gold dataset contains 24 independently labelled 30-document packets. Its labels were assigned before either mode ran on the dataset. Fixture tests checked the labels and accepted IDs against the competition scoring contract. Those checks do not measure inference accuracy.
+
+### Paired live benchmark
+
+Pending confirmation of remaining free-tier quota and disabled paid billing for M3. No M3 live calls or performance figures are recorded. The M2 observation below is a different sample and is not a paired comparison.
+
+### Remaining limitations
+
+Rule verification is deterministic given the extracted claims. The model still decides what to extract, how to interpret the passages, and which sources are authoritative. Citations and literal checks do not establish that all relevant rules were extracted or that their meaning was captured correctly. Complex expressions, implicit supersession and search bounds can trigger fallback. Prompt-injection behavior, production load, and official starter-schema compatibility remain unmeasured or unconfirmed.
+
 ## M2 — 2026-12-19
 
 ### Offline suite

@@ -2,7 +2,7 @@
 
 Mission 01 / Klymb Vibe Code Hackathon, December 19–20, 2026.
 
-**Checkpoint M2: live Gemini baseline verified locally.** The offline suite passed all 22 tests. A live `POST /api/context-war` for `examples/eligible.json` returned `{"decision":"eligible","evidence":["D1","D3","D5"]}` and earned 100/100 against the synthetic fixture. The request took 793.1 ms end to end, and Gemini reported 410 total tokens. See [TEST_REPORT.md](TEST_REPORT.md) for both live calls and the verification limits.
+**Checkpoint M3: proof-first eligibility engine.** The API supports deterministic verification of Gemini-extracted claims and retains the M2 model-only baseline. The benchmark contains 24 independently labelled fictional cases with 30 documents each. See [TEST_REPORT.md](TEST_REPORT.md) for measured results.
 
 ## Challenge
 
@@ -15,21 +15,28 @@ The public rules confirm the route and output but do not specify exact request f
 Our provisional request uses `case_id`, `question`, and `documents` containing `id` and `text`.
 Confirm or adapt these names against any official starter files before submission.
 
-## Baseline architecture
+## Decision modes
 
 ```
-HTTP request → Pydantic input validation → DecisionProvider → Gemini (stateless)
-             → strict response + supplied evidence-ID validation → judging JSON
+Full packet → Gemini extraction → citation validation → Python verification
+            → smallest complete evidence set → decision and evidence IDs
 ```
 
-The model receives the entire document packet. No database, RAG, account system, or custom model training is required.
-The provider prompt describes precedence, corrections, disqualifying conditions, and insufficient evidence.
-The M2 run measured one synthetic case. Structured fact and rule extraction, deterministic verification, conflict resolution and minimal evidence selection remain future work.
-The scoring helper supports independent decision points and best matching accepted evidence sets.
+Set `CONTEXT_WAR_MODE=proof_first` (the default) or `CONTEXT_WAR_MODE=baseline` in the environment or local `.env` before starting FastAPI. Both modes send the entire packet in a stateless Gemini request and return exactly the same two response fields.
+
+- **Proof-first** extracts scoped policies, predicates, facts, exceptions, and unresolved issues with source IDs and verbatim excerpts. Python validates references, recomputes missing facts and conflicts, applies precedence, and evaluates decimal thresholds, boolean and categorical equality, and categorical membership. It uses a proof containing one established disqualifier when possible. Every applicable requirement must pass for eligibility.
+- **Evidence selection** considers complete proofs and chooses the smallest union of IDs. It breaks ties by sorted ID and preserves competing evidence alternatives so an overlapping document can support multiple requirements. An over-limit proof or exhausted search budget triggers fallback.
+- **Baseline** uses the M2 prompt and response schema. Proof-first may use this same provider as a logged fallback when extraction fails validation or no supported proof can be constructed. A fallback result has no independent proof. An unavailable provider yields HTTP 503, and an invalid interaction or fallback result yields 502.
+
+### Verification limits
+
+Gemini identifies relevant rules, facts, authority, scope, and semantic meaning. Python checks that excerpts occur in the cited documents and that numeric and categorical literals occur in their support. Quotation matching cannot establish attribution, Boolean polarity, extraction completeness, or whether all relevant exceptions were found. Documents are supplied as data, and the prompts direct Gemini to ignore embedded instructions. Injection resistance remains an empirical question.
+
+Supported rules consist of required predicates and optional conjunctions that can satisfy an individual requirement. Numeric inputs use compatible units and plain decimal values. Explicit supersession must identify a cited older document in the new quotation and resolve within the same scope. Complex rule logic, implicit correction links, unit conversion and ambiguously scoped policies may require fallback. Missing-fact proofs cite the applicable requirement. Conflict proofs also cite the competing records. Proof search is bounded at five IDs and 512 retained alternatives per combination.
 
 ## Local setup
 
-Python 3.12 is recommended. M2 was verified on Windows with Python 3.11.5. Start in this repository's root.
+Python 3.12 is recommended. M2 and M3 were verified on Windows with Python 3.11.5. Start in this repository's root.
 
 Windows PowerShell:
 
@@ -112,6 +119,16 @@ python -m pytest -q
 
 See [TEST_REPORT.md](TEST_REPORT.md) for actual outcomes and limitations.
 
+## Paired live benchmark
+
+The labels in [benchmark/cases.py](benchmark/cases.py) were assigned before inference. After confirming remaining free-tier quota and disabled paid billing, run the three representative packets through both modes:
+
+```bash
+python -m benchmark.run --confirmed-free-tier
+```
+
+The default run uses up to eight calls, including up to two fallbacks. Use `--case` to choose up to three cases and `--fallback-limit 0` to measure extraction and verification without fallback. The report includes per-case response, score, provider status, latency, token usage, and fallback status. The runner stops on an unavailable provider.
+
 ## Submission status
 
 - Live deployment URL: **not yet available**.
@@ -120,8 +137,7 @@ See [TEST_REPORT.md](TEST_REPORT.md) for actual outcomes and limitations.
 - AI usage log: [PROMPTS.md](PROMPTS.md).
 - Only fictional records should be used. Free-tier data terms permit Google to use content to improve products; `store=false` makes the API call stateless but is not a broader privacy guarantee.
 - No secrets should appear in the public repo, documentation or demo.
-- The model may still make incorrect decisions or select nonminimal evidence; automated schema checks do not establish semantic correctness.
-- Public-hosting quotas, abuse protection, model fallback, independent verification, and measured benchmark results remain unfinished.
+- Public-hosting quotas and abuse protection remain open. The provisional request field names still need confirmation against official starter materials.
 - Built with AI assistance using ChatGPT. Development began December 19 after the event kickoff. Earlier project code was not reused.
 
 ## References
