@@ -1,5 +1,54 @@
 # Test report
 
+## M3.1 — 2026-12-19
+
+### Method
+
+The comparison started from clean commit `ab8af4c`. Both modes used `gemini-3.5-flash-lite` and the same 24 independently labelled 30-document packets. Their order alternated within each pair. The prompts and gold labels were frozen at the M3 checkpoint. Each mode used its existing provider and validation path directly from Python.
+
+The participant confirmed an unbilled project with limits of 15 requests per minute, 250,000 tokens per minute, and 500 requests per day. The runner capped calls at 72, including fallback, and was configured to halt on HTTP 429 without retries. All 24 pairs completed in 48 calls. The shortest interval between request starts was 6.5004 seconds, and there was no quota rejection. The pre-run offline check passed all 46 tests, with the existing Starlette deprecation warning.
+
+### Results
+
+| Metric | Baseline | Proof-first |
+| --- | ---: | ---: |
+| Correct decisions / attempts | 23 / 24 (95.83%) | 0 / 24 (0.00%) |
+| Mean evidence score / 60 | 55.76 | 0.00 |
+| Mean competition score / 100 | 94.10 | 0.00 |
+| Invalid or absent responses | 0 / 24 (0.00%) | 24 / 24 (100.00%) |
+| Gemini HTTP status | 24 × 200 | 24 × 400 |
+| Median engine latency | 892.4 ms | 667.9 ms |
+| p95 engine latency | 1,443.0 ms | 913.0 ms |
+| Input / output / thought tokens | 21,327 / 669 / 0 | Unreported |
+| Total reported tokens | 21,996 | Unreported |
+| Calls reporting token usage | 24 / 24 | 0 / 24 |
+| Fallback frequency | 0 / 24 | 0 / 24 |
+
+Each absent response counted as incorrect and scored zero. Latency measures the engine attempt, including any provider calls and local validation, with artificial pacing waits removed. p95 uses the nearest-rank observation. The proof-first times measure upstream rejections. A second local check recomputed every score from the returned verdict and evidence IDs against the frozen labels.
+
+Gemini rejected every proof-first request before it supplied an extraction. The existing adapter classifies provider HTTP errors as unavailable, so none of these attempts reached deterministic verification or qualified for baseline fallback. The run recorded the status codes. The precise rejection reason remains unknown. Google documents structured-output schema complexity as one possible cause of HTTP 400. [Gemini structured-output limitations](https://aistudio.google.com/docs/structured-output#simplifying-complex-schemas)
+
+### Individual failures
+
+All 24 proof-first cases received the same upstream HTTP 400 and returned no decision or evidence. Baseline earned full credit on the other 16 cases. Its eight score losses were:
+
+| Case | Gold decision and evidence | Baseline decision and evidence | Score / 100 |
+| --- | --- | --- | ---: |
+| `missing-cgpa` | `insufficient_info` · P | `insufficient_info` · P, B | 80.00 |
+| `missing-backlog` | `insufficient_info` · P | `insufficient_info` · P, G | 80.00 |
+| `conflicting-cgpa` | `insufficient_info` · P, G, R | `insufficient_info` · P, B, G, R | 91.43 |
+| `conflicting-backlog` | `insufficient_info` · P, B, X | `insufficient_info` · P, G, B, X | 91.43 |
+| `backlog-correction` | `ineligible` · P, C | `ineligible` · P, G, C | 88.00 |
+| `exception-issued` | `eligible` · P, W | `eligible` · P, G, W | 88.00 |
+| `exception-unverified` | `insufficient_info` · P, G | `insufficient_info` · P, G, W | 88.00 |
+| `wrong-student-and-company` | `eligible` · P, G, B | `ineligible` · P, G, B, J | 51.43 |
+
+The single wrong verdict cited `J`, the policy for Lyra Labs. The question named Lyra, a separate drive. The baseline returned the expected decision on the other seven cases but included one extra citation in each.
+
+### Production recommendation
+
+Use `CONTEXT_WAR_MODE=baseline` for production. It returned a valid response on all 24 cases and averaged 94.10 points. Proof-first needs an extraction request that Gemini accepts before a paired rerun can assess its semantic accuracy on these cases. The M3.1 checkpoint records the recommendation and results with documentation changes only.
+
 ## M3 — 2026-12-19
 
 ### Offline verification
@@ -18,7 +67,7 @@ The gold dataset contains 24 independently labelled 30-document packets. Its lab
 
 ### Paired live benchmark
 
-Pending confirmation of remaining free-tier quota and disabled paid billing for M3. No M3 live calls or performance figures are recorded. The M2 observation below is a different sample and is not a paired comparison.
+The M3 implementation checkpoint preceded the live run. See M3.1 above for the paired comparison. The M2 observation below used a different sample.
 
 ### Remaining limitations
 

@@ -46,3 +46,11 @@ The participant asked Codex to preserve the selectable model-only baseline and t
 - Used typed Python predicates, exact decimal comparisons, official-record precedence, exception proofs, and bounded evidence-set minimization. Chose a conservative supersession rule that requires an explicit old-document ID and matching prior citation. Added an allowlist of small number words after reviewing M2's natural-language backlog record.
 - Used `proof_first` as the default with a selectable `baseline` mode. When a supported proof cannot be produced, the engine records the fallback reason internally and uses the M2 provider if enabled. Provider outages retain HTTP error status.
 - Wrote the labels for all 24 packets before model evaluation. Covered the required outcomes and edge cases, including a pair where the CGPA alone changes and distractors that instruct the model to falsify the answer. The representative set covers an inclusive boundary, an official conflict, and a denied exception.
+
+## 2026-12-19 — M3.1 live comparative benchmark
+
+The participant authorized both modes on all 24 labelled packets after confirming the free-tier limits and disabled paid billing. They capped the run at 72 API requests including fallback, required conservative pacing and a stop on quota exhaustion, and froze the prompts and gold labels for the initial comparison.
+
+- Reused the model requests, prompts, schemas, validators, and scoring from `ab8af4c`. The live harness only added pacing, a hard request cap, alternating pair order, and measurements. The key stayed in the ignored local `.env`.
+- Completed all 24 pairs in 48 calls with no retries, fallbacks, or quota rejections. Baseline returned 24 valid responses with 23 correct decisions. Its one wrong verdict cited a different company's policy. All 24 proof-first extraction calls returned HTTP 400 before verification. The run retained the original extraction configuration and did not tune the evaluation data in response to those failures.
+- Recommended `baseline` for production based on its valid-response rate and 94.10 mean competition score. The aggregate metrics, latency, token usage and individual failures are in [TEST_REPORT.md](TEST_REPORT.md).
