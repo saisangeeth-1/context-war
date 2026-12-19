@@ -72,3 +72,11 @@ The participant requested a full evaluation of repaired proof-first against the 
 - The original-set proof-first mean was 83.33/100 versus the historical baseline's 94.10. Its 20 valid responses all earned 100, while four upstream HTTP 503s yielded zero. Two of the 20 valid responses used baseline fallback.
 - On the paired holdout, both engines got all ten verdicts correct. Baseline scored 99.14/100 and proof-first scored 98.80/100. Each missed one evidence set, and proof-first used fallback on three additional packets. The run made 49 of the 70 allowed calls, with no quota rejection.
 - Recommended retaining the `baseline` production default based on competition scores, correctness, availability, and the higher latency, tokens and fallback count observed for proof-first. The recommendation is recorded without a configuration change. [M4 results and individual failures](TEST_REPORT.md)
+
+## 2026-12-19 — M5 workbench and what-if simulator
+
+The participant requested a React, Vite, TypeScript, Tailwind and Lucide workbench for fictional cases, evidence inspection, isolated simulations, and real M4 benchmark results. They required a frozen engine and prompt implementation, baseline by default, and preservation of the exact two-field judging response.
+
+- Used a separate FastAPI dashboard adapter to time the existing engine call and expose its validated response, requested and actual engine, supported proof summaries, and fallback status. The browser renders source excerpts from the verifier's validated citations. Provider errors are mapped to stable dashboard error codes without forwarding upstream bodies.
+- Built original and simulation packet editors with independent state. A simulation starts from a snapshot and compares both results under the same selected mode. Editing a packet invalidates its previous result. The dashboard handles browser cancellation and the backend cancels a pending task when it detects a disconnect.
+- Verified sample loading through the real Vite proxy, JSON import, custom records, source inspection, engine selection, fallback, quota and provider failure display, and simulator isolation with offline tests. The viewport checks and screenshots used local Chrome. The simulator screenshot uses controlled test verdicts. M5 made zero live Gemini calls.

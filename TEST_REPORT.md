@@ -1,5 +1,24 @@
 # Test report
 
+## M5 — 2026-12-19
+
+Started from clean checkpoint `45ca58c`. Backend baseline and proof-first implementations, provider wiring within the engines, prompts, verifier and benchmark labels were checked against that checkpoint. The dashboard adds a separate adapter, leaving the official two-field judging response covered by the existing contract tests.
+
+| Check | Actual result |
+| --- | --- |
+| Backend `unittest` | 53 passed |
+| Backend pytest | 53 passed, 38 subtests passed |
+| `pip check` | No broken requirements |
+| Frontend Vitest | 5 passed |
+| Chromium browser integration | 3 passed |
+| TypeScript and Vite production build | Passed |
+
+Environment was Windows, Python 3.11.5, Node.js 26.14.0, npm 11.21.3, and installed Google Chrome. The existing Starlette TestClient deprecation warning remains. The local FastAPI origin served HTTP 200 for the production build and returned five labelled fictional samples. Browser tests loaded those samples through the Vite development proxy.
+
+Dashboard tests used controlled providers for response format, real verifier summaries from extracted fixture data, fallback, sanitized invalid input, quota exhaustion, provider failures, and server-side task cancellation on disconnect. Frontend checks covered JSON upload and paste validation, case editing, duplicate IDs, evidence selection and filtering, latency display, experimental mode, cancellation, quota and provider errors, benchmark data, and original-versus-simulation isolation. Screenshots were checked at 1440 px desktop and 390 px mobile. The simulator screenshot shows controlled offline test results.
+
+M5 made zero additional Gemini calls. The live browser-to-Gemini path awaits free-tier confirmation for a new live test. The dashboard exposes only proof details the verifier can support, and the case editor uses the existing provisional request schema. Public deployment remains pending.
+
 ## M4 — 2026-12-19
 
 ### Method and offline verification

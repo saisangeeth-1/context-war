@@ -2,7 +2,24 @@
 
 Mission 01 / Klymb Vibe Code Hackathon, December 19–20, 2026.
 
-**Checkpoint M4: accuracy validation and production engine selection.** The original benchmark contains 24 fictional cases. M4 added 10 independently labelled holdouts. Each packet contains 30 documents. See [TEST_REPORT.md](TEST_REPORT.md) for the original-case comparison and paired holdout results.
+**Checkpoint M5: decision workbench and what-if simulator.** The React dashboard edits fictional case packets, runs the existing engines, inspects returned evidence, and compares the original with an isolated simulation. `baseline` remains the production default. See [TEST_REPORT.md](TEST_REPORT.md) for verification results.
+
+## Run the dashboard locally
+
+With the backend environment configured below, build the frontend from the repository root and then start FastAPI:
+
+```powershell
+npm --prefix frontend ci
+npm --prefix frontend run build
+.\.venv\Scripts\python.exe -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000
+```
+
+Open [the local workbench](http://127.0.0.1:8000/). FastAPI serves `frontend/dist` and the API from the same origin when the build exists at startup. Keep `backend`, `benchmark`, and the frontend build together for this layout. For development, start FastAPI on port 8000 and run `npm --prefix frontend run dev`. Open [the Vite development page](http://127.0.0.1:5173/). Vite proxies the API and interactive API documentation to FastAPI. M5 was verified with Node.js 26.14.0 and npm 11.21.3. [Vite proxy documentation](https://vite.dev/config/server-options.html#server-proxy)
+
+- Load a labelled fictional sample or import JSON in the request format below. Use the document list and evidence inspector to edit, add, search, or remove records. The displayed verdict appears only after a successful analysis.
+- Choose **Baseline** or **Proof-first · experimental** for an individual dashboard run. The decision panel shows measured server-side latency and the engine actually used, including baseline fallback. Proof-first can expose supported condition outcomes, unresolved conflicts and validated source excerpts when the verifier produces them.
+- Start a **New simulation** to copy the original case. Edit the simulated records or question and run both packets with the same selected engine. The comparison shows both decisions, evidence IDs, and each changed record. Packet edits are held in the current browser session.
+- Selecting **Run analysis** or **Run simulation** sends the fictional packet to the configured provider. Confirm free-tier access and disabled paid billing before using live inference.
 
 ## Challenge
 
@@ -95,6 +112,8 @@ Expected illustrative response (not a live test result):
 - HTTP 422 for invalid input; HTTP 502 for invalid model output; HTTP 503 when the model is unavailable.
 - Provider failures are never presented as legitimate insufficient-information decisions.
 
+The judging route returns only `decision` and `evidence`. The dashboard uses `GET /api/dashboard/samples` and `POST /api/dashboard/analysis` for samples and safe display metadata. A dashboard analysis invokes the same production engine once, with its existing experimental fallback behavior. Quota exhaustion appears as HTTP 429 in the dashboard adapter.
+
 In PowerShell:
 
 ```powershell
@@ -118,6 +137,8 @@ python -m pytest -q
 ```
 
 See [TEST_REPORT.md](TEST_REPORT.md) for actual outcomes and limitations.
+
+Frontend checks use `npm --prefix frontend test` and `npm --prefix frontend run build`. With FastAPI running locally, install Chromium for Playwright or set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` to an installed Chrome executable, then run `npm --prefix frontend run test:browser`. The browser tests use the real sample endpoint via the proxy and intercept analysis calls with controlled offline responses. [Playwright browser setup](https://playwright.dev/docs/browsers)
 
 ## Paired live benchmark
 
