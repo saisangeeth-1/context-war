@@ -2,7 +2,7 @@
 
 Mission 01 / Klymb Vibe Code Hackathon, December 19–20, 2026.
 
-**Checkpoint M5: decision workbench and what-if simulator.** The React dashboard edits fictional case packets, runs the existing engines, inspects returned evidence, and compares the original with an isolated simulation. `baseline` remains the production default. See [TEST_REPORT.md](TEST_REPORT.md) for verification results.
+**Checkpoint M5.1: evidence workstation.** The React dashboard edits fictional case packets, runs the existing engines, inspects returned evidence, and compares the original with an isolated simulation. `baseline` remains the production default. See [TEST_REPORT.md](TEST_REPORT.md) for verification results.
 
 ## Run the dashboard locally
 
@@ -19,6 +19,7 @@ Open [the local workbench](http://127.0.0.1:8000/). FastAPI serves `frontend/dis
 - Load a labelled fictional sample or import JSON in the request format below. Use the document list and evidence inspector to edit, add, search, or remove records. The displayed verdict appears only after a successful analysis.
 - Choose **Baseline** or **Proof-first · experimental** for an individual dashboard run. The decision panel shows measured server-side latency and the engine actually used, including baseline fallback. Proof-first can expose supported condition outcomes, unresolved conflicts and validated source excerpts when the verifier produces them.
 - Start a **New simulation** to copy the original case. Edit the simulated records or question and run both packets with the same selected engine. The comparison shows both decisions, evidence IDs, and each changed record. Packet edits are held in the current browser session.
+- On desktop, the document index and source reader sit alongside the verdict. On mobile the verdict appears first, with evidence links that take you to the source. The theme control follows the system preference initially and remembers your choice in the current browser.
 - Selecting **Run analysis** or **Run simulation** sends the fictional packet to the configured provider. Confirm free-tier access and disabled paid billing before using live inference.
 
 ## Challenge

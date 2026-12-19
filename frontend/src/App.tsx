@@ -1,5 +1,5 @@
-import { ArrowRight, ArrowUpRight, BarChart3, CircleHelp, FileStack, FlaskConical, Layers3,
-  Play, RotateCcw, ShieldCheck, Square, Terminal } from 'lucide-react'
+import { Aperture, ArrowRight, ArrowUpRight, BarChart3, CircleHelp, FileStack, FlaskConical,
+  Moon, Play, RotateCcw, Square, Sun, Terminal } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { changedRecords, clonePacket, loadSamples, validatePacket, type Analysis, type Engine, type Packet, type Sample } from './api'
 import { Benchmarks } from './Benchmarks'
@@ -7,6 +7,8 @@ import { useAnalysis } from './use-analysis'
 import { EvidenceIds, SampleBar, VerdictPill, Workspace } from './Workspace'
 
 type Page = 'workspace' | 'simulator' | 'benchmarks'
+type Theme = 'light' | 'dark'
+const themeKey = 'context-war-theme'
 const pages = [
   { id: 'workspace', title: 'Case workspace', icon: FileStack },
   { id: 'simulator', title: 'What-if simulator', icon: FlaskConical },
@@ -14,13 +16,21 @@ const pages = [
 ] as const
 const emptyPacket: Packet = { case_id: 'custom-case', question: '', documents: [] }
 
+function initialTheme(): Theme {
+  try {
+    const preference = window.localStorage.getItem(themeKey)
+    if (preference === 'light' || preference === 'dark') return preference
+  } catch { /* The operating-system preference still works if storage is unavailable. */ }
+  return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+}
+
 function Compare({ seed, simulated, originalResult, result, originalChanged }: {
   seed: Packet; simulated: Packet; originalResult: Analysis | null; result: Analysis | null; originalChanged: boolean
 }) {
   const changes = changedRecords(seed, simulated)
   const questionChanged = seed.question !== simulated.question
   return <section className="card compare-card" aria-labelledby="comparison-heading">
-    <header className="card-header"><span className="section-icon"><FlaskConical size={18} /></span><div><h2 id="comparison-heading">Scenario comparison</h2><p>Original snapshot and simulated packet</p></div></header>
+    <header className="card-header"><span className="section-icon"><FlaskConical size={17} /></span><div><h2 id="comparison-heading">Scenario comparison</h2><p>Original snapshot and simulated packet</p></div></header>
     <div className="compare-body">
       {originalChanged && <p className="message neutral">The original has been edited since this snapshot. Reset from original to compare the current packet.</p>}
       <div className="compare-grid">{([{ title: 'Original', analysis: originalResult }, { title: 'Simulated', analysis: result }]).map(({ title, analysis }) =>
@@ -38,6 +48,7 @@ function Compare({ seed, simulated, originalResult, result, originalChanged }: {
 
 export function App() {
   const [page, setPage] = useState<Page>('workspace')
+  const [theme, setTheme] = useState<Theme>(initialTheme)
   const [engine, setEngine] = useState<Engine>('baseline')
   const [samples, setSamples] = useState<Sample[]>([])
   const [sampleId, setSampleId] = useState('')
@@ -52,6 +63,16 @@ export function App() {
   const originalTouched = useRef(false)
   const originalAnalysis = useAnalysis()
   const simulationAnalysis = useAnalysis()
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme
+  }, [theme])
+
+  function toggleTheme() {
+    const next = theme === 'light' ? 'dark' : 'light'
+    setTheme(next)
+    try { window.localStorage.setItem(themeKey, next) } catch { /* Keep the in-session choice. */ }
+  }
 
   useEffect(() => {
     const controller = new AbortController()
@@ -85,7 +106,7 @@ export function App() {
     simulationAnalysis.reset()
     setShowValidation(false)
     setWorkspaceKey(key => key + 1)
-    setPage('simulator')
+    navigate('simulator')
   }
 
   function changeEngine(mode: Engine) {
@@ -103,6 +124,12 @@ export function App() {
   const originalChanged = seed !== null && JSON.stringify(seed) !== JSON.stringify(original)
   const comparableResult = originalChanged ? snapshotResult : originalAnalysis.result
 
+  function navigate(next: Page) {
+    setPage(next)
+    setShowValidation(false)
+    window.scrollTo?.(0, 0)
+  }
+
   function run() {
     setShowValidation(true)
     if (packet && !problems.length) {
@@ -114,21 +141,26 @@ export function App() {
   }
 
   return <div className="app-shell">
-    <aside className="sidebar" aria-label="Primary navigation">
-      <div className="brand"><span className="brand-mark"><Layers3 size={22} strokeWidth={2.2} /></span><div><strong>Context War</strong><span>Decision Workbench</span></div></div>
-      <nav className="navigation" aria-label="Workbench views">{pages.map(({ id, title, icon: Icon }) => <button type="button" key={id}
-        aria-current={page === id ? 'page' : undefined} className={page === id ? 'active' : ''} onClick={() => { setPage(id); setShowValidation(false) }}><Icon size={19} /><span>{title}</span></button>)}</nav>
-      <div className="sidebar-foot"><ShieldCheck size={18} /><span>Fictional records only</span></div>
-    </aside>
+    <header className="masthead">
+      <div className="masthead-inner">
+        <div className="brand"><span className="brand-mark"><Aperture size={21} strokeWidth={1.65} /></span><div><strong>Context War</strong><span>Evidence workstation</span></div></div>
+        <nav className="navigation" aria-label="Workbench views">{pages.map(({ id, title, icon: Icon }) => <button type="button" key={id}
+          aria-current={page === id ? 'page' : undefined} onClick={() => navigate(id)}><Icon size={16} /><span>{title}</span></button>)}</nav>
+        <div className="masthead-actions">
+          <a className="docs-link" href="/docs" target="_blank" rel="noreferrer"><Terminal size={15} /><span>API docs</span><ArrowUpRight size={12} /></a>
+          <button type="button" className="theme-toggle" onClick={toggleTheme} aria-label={theme === 'light' ? 'Switch to dark theme' : 'Switch to light theme'} title={theme === 'light' ? 'Switch to dark theme' : 'Switch to light theme'}>
+            {theme === 'light' ? <Moon size={17} /> : <Sun size={17} />}
+          </button>
+        </div>
+      </div>
+    </header>
     <div className="main-shell">
-      <header className="topbar"><div className="breadcrumbs"><span>Decision Workbench</span><ArrowRight size={13} /><strong>{pages.find(item => item.id === page)?.title}</strong></div>
-        <a className="docs-link" href="/docs" target="_blank" rel="noreferrer"><Terminal size={15} /><span>API docs</span><ArrowUpRight size={13} /></a></header>
       <main className="main-content" id="main-content">
         {page === 'benchmarks' ? <Benchmarks /> : <>
-          <header className="page-heading"><div><h1>{isSimulation ? 'What-if simulator' : 'Case workspace'}</h1><p>{isSimulation
-            ? 'Change records in an isolated copy and compare the outcomes.' : 'Review a placement packet, run a decision, and inspect the evidence.'}</p></div>
+          <header className="page-heading"><div><p className="page-kicker">{isSimulation ? 'Scenario analysis' : 'Placement eligibility'}</p><h1>{isSimulation ? 'What-if simulator' : 'Case workspace'}</h1><p>{isSimulation
+            ? 'Change records in an isolated copy and compare the outcomes.' : 'Review fictional records and trace a placement decision to its sources.'}</p></div>
             <div className="page-actions">{isSimulation && simulated && <button type="button" className="button secondary" onClick={startSimulation}><RotateCcw size={16} />Reset from original</button>}
-              {!isSimulation && <button type="button" className="button secondary" onClick={simulated ? () => setPage('simulator') : startSimulation}><FlaskConical size={16} />{simulated ? 'Open simulation' : 'New simulation'}</button>}
+              {!isSimulation && <button type="button" className="button secondary" onClick={simulated ? () => navigate('simulator') : startSimulation}>{simulated ? <ArrowRight size={16} /> : <FlaskConical size={16} />}{simulated ? 'Open simulation' : 'New simulation'}</button>}
               {packet && (analysis.pending ? <button type="button" className="button secondary" onClick={analysis.cancel}><Square size={14} />Cancel run</button>
                 : <button type="button" className="button primary" onClick={run}><Play size={16} fill="currentColor" />{isSimulation ? 'Run simulation' : 'Run analysis'}</button>)}
             </div>

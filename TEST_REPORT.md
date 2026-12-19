@@ -1,5 +1,22 @@
 # Test report
 
+## M5.1 — 2026-12-19
+
+Preserved checkpoint `7294ebc`. This was a frontend visual refinement. The backend, API client, analysis hook, benchmark fixtures, benchmark values, dependency manifests, and baseline production default were checked against that checkpoint. M5.1 made zero Gemini calls.
+
+| Check | Actual result |
+| --- | --- |
+| Backend `unittest` | 53 passed |
+| Backend pytest | 53 passed, 38 subtests passed |
+| `pip check` | No broken requirements |
+| Frontend Vitest | 5 passed |
+| Chromium browser integration | 5 passed |
+| TypeScript and Vite production build | Passed |
+
+Rendered and visually inspected Case workspace, What-if simulator, and Benchmarks in both themes at desktop (1440 × 1000) and mobile (390 × 844) widths. Browser coverage checks horizontal overflow, theme persistence after reload, source and index synchronization, scenario comparison, and benchmark rendering. Workspace and simulator captures use controlled verdict fixtures. The benchmark captures display recorded M4 values. The loopback production build was also opened in the in-app browser.
+
+The existing Starlette TestClient deprecation warning remains. Chrome was the browser used for the responsive checks. Browser-to-Gemini behavior was kept outside this visual verification.
+
 ## M5 — 2026-12-19
 
 Started from clean checkpoint `45ca58c`. Backend baseline and proof-first implementations, provider wiring within the engines, prompts, verifier and benchmark labels were checked against that checkpoint. The dashboard adds a separate adapter, leaving the official two-field judging response covered by the existing contract tests.

@@ -1,6 +1,6 @@
 import { ArrowUpRight, BookOpen, Check, ChevronRight, CircleHelp, ClipboardCheck, Clock3, FileText,
   FlaskConical, Import, ListFilter, Pencil, Plus, ScanText, Search, ShieldCheck, Trash2, X } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { engineLabels, importPacket, verdictLabels, type Analysis, type Condition, type Engine,
   type Packet, type Sample, type Verdict } from './api'
 
@@ -26,8 +26,8 @@ function AnalysisPanel({ engine, onEngine, result, pending, error, notice, inspe
   error: string; notice: string; inspect: (id: string) => void
 }) {
   return <section className="card decision-panel" aria-labelledby="decision-heading" aria-busy={pending}>
-    <header className="card-header"><span className="section-icon"><ClipboardCheck size={18} /></span>
-      <div><h2 id="decision-heading">Decision analysis</h2><p>Verdict and supporting evidence</p></div>
+    <header className="card-header"><span className="section-icon"><ClipboardCheck size={17} /></span>
+      <div><h2 id="decision-heading">Decision analysis</h2></div>
     </header>
     <div className="decision-body">
       <label className="field-label" htmlFor="engine">Analysis engine</label>
@@ -115,7 +115,7 @@ export function SampleBar({ samples, sampleId, loadSample, onImport, sampleError
   const dialog = useRef<HTMLDialogElement>(null)
   return <>
     <section className="sample-bar" aria-label="Case sources">
-      <div className="sample-label"><span className="section-icon"><BookOpen size={18} /></span><div><label htmlFor="sample-case">Sample case</label><p>Independently labelled fictional packets</p></div></div>
+      <div className="sample-label"><BookOpen size={16} /><label htmlFor="sample-case">Sample case</label></div>
       <select className="control" id="sample-case" value={sampleId} onChange={event => loadSample(event.target.value)}>
         <option value="">Custom packet</option>{samples.map(sample => <option key={sample.packet.case_id} value={sample.packet.case_id}>{sample.title}</option>)}
       </select>
@@ -137,6 +137,7 @@ export function Workspace({ packet, updatePacket, engine, onEngine, result, pend
   const [selected, setSelected] = useState(0)
   const [editing, setEditing] = useState(false)
   const inspector = useRef<HTMLHeadingElement>(null)
+  const recordTable = useRef<HTMLDivElement>(null)
   const evidence = result?.result.evidence ?? []
   const active = packet.documents[selected]
   const query = search.trim().toLowerCase()
@@ -145,6 +146,16 @@ export function Workspace({ packet, updatePacket, engine, onEngine, result, pend
       && (!query || `${document.id} ${document.text}`.toLowerCase().includes(query)))
   const excerpt = result?.conditions.find(condition => condition.source?.document_id === active?.id)?.source?.quote
   const location = active && excerpt ? active.text.indexOf(excerpt) : -1
+
+  useLayoutEffect(() => {
+    const list = recordTable.current
+    const row = list?.querySelector<HTMLButtonElement>('[aria-current="true"]')
+    if (!list || !row) return
+    const top = row.offsetTop
+    if (top < list.scrollTop || top + row.offsetHeight > list.scrollTop + list.clientHeight) {
+      list.scrollTop = Math.max(0, top - (list.clientHeight - row.offsetHeight) / 2)
+    }
+  }, [selected, search, filter, packet.documents, result])
 
   function select(index: number, focus = false) {
     setSelected(index)
@@ -171,34 +182,31 @@ export function Workspace({ packet, updatePacket, engine, onEngine, result, pend
   }
 
   return <div className="work-grid">
-    <div className="work-column">
-      <section className="card" aria-labelledby="case-heading">
-        <header className="card-header"><span className="section-icon"><FileText size={18} /></span><div><h2 id="case-heading">Case details</h2><p>Define the eligibility question for this packet.</p></div></header>
+      <section className="card case-brief" aria-labelledby="case-heading">
+        <header className="card-header"><span className="section-icon"><FileText size={17} /></span><h2 id="case-heading">Case brief</h2></header>
         <div className="case-fields">
-          <label className="field-label" htmlFor="case-id">Case ID</label>
-          <input className="control case-id" id="case-id" value={packet.case_id} onChange={event => updatePacket({ ...packet, case_id: event.target.value })} />
-          <label className="field-label" htmlFor="eligibility-question">Eligibility question</label>
-          <textarea className="control question" id="eligibility-question" rows={2} value={packet.question} onChange={event => updatePacket({ ...packet, question: event.target.value })} placeholder="Is the student eligible for the placement drive?" />
+          <div><label className="field-label" htmlFor="case-id">Case ID</label>
+            <input className="control case-id" id="case-id" value={packet.case_id} onChange={event => updatePacket({ ...packet, case_id: event.target.value })} /></div>
+          <div><label className="field-label" htmlFor="eligibility-question">Eligibility question</label>
+            <textarea className="control question" id="eligibility-question" rows={1} value={packet.question} onChange={event => updatePacket({ ...packet, question: event.target.value })} placeholder="Is the student eligible for the placement drive?" /></div>
           {!!problems.length && <div className="message error" role="alert"><CircleHelp size={16} /><ul>{problems.map(problem => <li key={problem}>{problem}</li>)}</ul></div>}
         </div>
       </section>
-      <section className="card" aria-labelledby="packet-heading">
-        <header className="card-header split"><span className="section-icon"><ListFilter size={18} /></span><div><h2 id="packet-heading">Document packet</h2><p>{packet.documents.length} {packet.documents.length === 1 ? 'record' : 'records'} in this packet</p></div>
-          <button type="button" className="button secondary compact ml-auto" onClick={addRecord} disabled={packet.documents.length >= 100}><Plus size={16} />Add record</button></header>
+      <AnalysisPanel engine={engine} onEngine={onEngine} result={result} pending={pending} error={error} notice={notice} inspect={inspect} />
+      <section className="card document-index" aria-labelledby="packet-heading">
+        <header className="card-header"><span className="section-icon"><ListFilter size={17} /></span><div><h2 id="packet-heading">Document packet</h2><p>{packet.documents.length} {packet.documents.length === 1 ? 'record' : 'records'} in this packet</p></div>
+          <button type="button" className="button secondary compact ml-auto" onClick={addRecord} disabled={packet.documents.length >= 100}><Plus size={15} />Add record</button></header>
         <div className="records-toolbar"><label className="search-control"><Search size={16} /><input aria-label="Search documents" placeholder="Search document IDs or text" value={search} onChange={event => setSearch(event.target.value)} /></label>
           <select className="control" aria-label="Filter documents" value={filter} onChange={event => setFilter(event.target.value)}><option value="all">All records</option><option value="evidence">Selected evidence</option></select></div>
-        <div className="record-table" aria-label="Source records">{records.length ? records.map(({ document, index }) =>
+        <div className="record-table" aria-label="Source records" ref={recordTable}>{records.length ? records.map(({ document, index }) =>
           <button type="button" key={index} aria-current={selected === index ? 'true' : undefined} onClick={() => select(index)} className={`record-row${selected === index ? ' selected' : ''}`}>
-            <span className="record-icon"><FileText size={16} /></span><span className="record-summary"><strong>{document.id || 'Missing ID'}</strong><span>{document.text || 'Add source text in the inspector'}</span></span>
-            {evidence.includes(document.id) && <span className="record-evidence">Evidence</span>}<ChevronRight className="record-chevron" size={16} />
+            <span className="record-summary"><span className="record-meta"><strong>{document.id || 'Missing ID'}</strong>{evidence.includes(document.id) && <span className="record-evidence">Evidence</span>}</span><span className="record-preview">{document.text || 'Add source text in the inspector'}</span></span>
+            <ChevronRight className="record-chevron" size={15} />
           </button>) : <p className="no-records">{packet.documents.length ? 'No records match this filter.' : 'Add a record or import a packet to get started.'}</p>}</div>
       </section>
-    </div>
-    <div className="work-column">
-      <AnalysisPanel engine={engine} onEngine={onEngine} result={result} pending={pending} error={error} notice={notice} inspect={inspect} />
       <section className="card inspector" aria-labelledby="inspector-heading">
-        <header className="card-header"><span className="section-icon"><Search size={18} /></span><div><h2 id="inspector-heading" ref={inspector} tabIndex={-1}>Evidence inspector</h2><p>View or edit the selected source record.</p></div>
-          {active && !editing && <button type="button" className="icon-button ml-auto" aria-label="Edit selected record" onClick={() => setEditing(true)}><Pencil size={17} /></button>}</header>
+        <header className="card-header"><span className="section-icon"><ScanText size={17} /></span><div><h2 id="inspector-heading" ref={inspector} tabIndex={-1}>Evidence inspector</h2></div>
+          {active && !editing && <button type="button" className="button secondary compact ml-auto" aria-label="Edit selected record" onClick={() => setEditing(true)}><Pencil size={15} />Edit source</button>}</header>
         <div className="inspector-body">
           {active ? editing ? <div className="record-editor">
             <label className="field-label" htmlFor="document-id">Document ID</label>
@@ -209,12 +217,11 @@ export function Workspace({ packet, updatePacket, engine, onEngine, result, pend
               updatePacket({ ...packet, documents: packet.documents.filter((_, index) => index !== selected) })
               setSelected(Math.max(0, selected - 1)); setEditing(false)
             }}><Trash2 size={15} />Remove record</button><button type="button" className="button secondary compact" onClick={() => setEditing(false)}>Done</button></div>
-          </div> : <><div className="source-label"><span className="id-chip">{active.id || 'Missing ID'}</span>{evidence.includes(active.id) && <span className="record-evidence">Selected evidence</span>}</div>
+          </div> : <><div className="source-label"><span className="source-kicker">Source record</span><span className="id-chip">{active.id || 'Missing ID'}</span>{evidence.includes(active.id) && <span className="record-evidence">Selected evidence</span>}</div>
             <div className="source-paper">{excerpt && location >= 0 ? <>{active.text.slice(0, location)}<mark>{excerpt}</mark>{active.text.slice(location + excerpt.length)}</> : active.text || 'This record has no source text.'}</div></>
             : <p className="subtle">Select a record to view its source text.</p>}
           {result?.deterministic_verification && <ConditionList conditions={result.conditions} conflicts={result.conflicts} inspect={inspect} />}
         </div>
       </section>
-    </div>
   </div>
 }

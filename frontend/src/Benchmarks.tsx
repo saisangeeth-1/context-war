@@ -19,18 +19,19 @@ const metrics = ['Mean competition score', 'Correct decisions', 'Mean evidence s
 
 export function Benchmarks() {
   return <>
-    <div className="page-heading"><div><h1>Engine benchmarks</h1><p>Recorded M4 accuracy, evidence quality, and operating costs.</p></div></div>
+    <div className="page-heading"><div><p className="page-kicker">Recorded evaluation · M4</p><h1>Engine benchmarks</h1><p>Accuracy, evidence quality, and runtime across two distinct cohorts.</p></div></div>
     <div className="benchmark-grid">{cohorts.map(cohort => <section className="card benchmark-card" key={cohort.title}>
       <header className="card-header"><span className="section-icon"><BarChart3 size={18} /></span><div><h2>{cohort.title}</h2><p>{cohort.context}</p></div><span className="neutral-badge ml-auto">{cohort.count}</span></header>
-      <div className="benchmark-bars" aria-label="Mean competition scores">
+      <div className="benchmark-content"><div className="benchmark-bars" aria-label="Mean competition scores"><h3>Mean competition score <span>/ 100</span></h3>
         {(['baseline', 'proof'] as const).map(mode => <div className="benchmark-bar-row" key={mode}>
-          <span>{mode === 'baseline' ? 'Baseline' : 'Proof-first'}</span><div className="benchmark-track"><div className={mode} style={{ width: `${cohort[mode][0]}%` }} /></div><strong>{cohort[mode][0].toFixed(2)}</strong>
+          <span>{mode === 'baseline' ? 'Baseline' : 'Proof-first'}</span><strong>{cohort[mode][0].toFixed(2)}</strong><div className="benchmark-track"><div className={mode} style={{ width: `${cohort[mode][0]}%` }} /></div>
         </div>)}
+        <p className="benchmark-note">{cohort.footnote}</p>
       </div>
       <div className="benchmark-table-wrap"><table><thead><tr><th scope="col">Metric</th><th scope="col">Baseline</th><th scope="col">Proof-first</th></tr></thead>
         <tbody>{metrics.map((metric, index) => <tr key={metric}><th scope="row">{metric}</th><td>{index === 0 ? `${cohort.baseline[0].toFixed(2)} / 100` : cohort.baseline[index]}</td>
           <td>{index === 0 ? `${cohort.proof[0].toFixed(2)} / 100` : cohort.proof[index]}</td></tr>)}</tbody></table></div>
-      <p className="benchmark-note">{cohort.footnote}</p>
+      </div>
     </section>)}</div>
     <div className="benchmark-disclosure"><FlaskConical size={20} /><div><strong>Evaluation scope</strong><p>These are synthetic placement packets with one attempt per mode. Production judging performance remains unmeasured. Baseline is the production default.</p></div></div>
   </>
