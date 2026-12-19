@@ -54,3 +54,11 @@ The participant authorized both modes on all 24 labelled packets after confirmin
 - Reused the model requests, prompts, schemas, validators, and scoring from `ab8af4c`. The live harness only added pacing, a hard request cap, alternating pair order, and measurements. The key stayed in the ignored local `.env`.
 - Completed all 24 pairs in 48 calls with no retries, fallbacks, or quota rejections. Baseline returned 24 valid responses with 23 correct decisions. Its one wrong verdict cited a different company's policy. All 24 proof-first extraction calls returned HTTP 400 before verification. The run retained the original extraction configuration and did not tune the evaluation data in response to those failures.
 - Recommended `baseline` for production based on its valid-response rate and 94.10 mean competition score. The aggregate metrics, latency, token usage and individual failures are in [TEST_REPORT.md](TEST_REPORT.md).
+
+## 2026-12-19 — M3.2 extraction integration repair
+
+The participant requested a timeboxed diagnosis of the live HTTP 400, a minimal repair, regression tests, and a gated live check with a 16-request cap. They directed that `baseline` be the production default and that the proof-first verifier and benchmark labels be preserved.
+
+- Replayed the original extraction request on the inclusive-boundary packet. Sanitized diagnostics captured HTTP 400 and the provider's phrases “too many states”, “schema”, and “constraint”. The baseline and extraction shared the v1 endpoint, model, stateless request, input packet, and JSON response format. Their system prompts and response schemas differed.
+- Removed array `maxItems` from the schema sent by `GeminiExtractor` while retaining the bounds locally. Replayed the same packet and prompt and obtained HTTP 200 and a verified `eligible` decision. The extraction and baseline prompts, deterministic verifier, and gold labels were preserved.
+- Set `baseline` in the runtime defaults and `.env.example`. `proof_first` remains an experimental opt-in. After the successful smoke test, both modes were scored on three labelled packets. Baseline averaged 97.14/100 and proof-first averaged 100.00/100. The eight live calls included the diagnosis and smoke test. [Test report](TEST_REPORT.md)

@@ -41,7 +41,7 @@ class Settings:
     api_key: str = field(repr=False)
     model: str
     timeout: float
-    mode: str = "proof_first"
+    mode: str = "baseline"
 
     @classmethod
     def from_env(cls):
@@ -50,7 +50,7 @@ class Settings:
             api_key=os.getenv("GEMINI_API_KEY", "").strip(),
             model=os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"),
             timeout=float(os.getenv("MODEL_TIMEOUT_SECONDS", "25")),
-            mode=os.getenv("CONTEXT_WAR_MODE", "proof_first"),
+            mode=os.getenv("CONTEXT_WAR_MODE", "baseline"),
         )
 
 
@@ -140,7 +140,23 @@ class GeminiProvider(GeminiClient):
             raise ProviderInvalidResponse("Model returned an invalid decision or evidence.") from None
 
 
-EXTRACTION_SCHEMA = Extraction.model_json_schema()
+def extraction_wire_schema() -> dict:
+    schema = Extraction.model_json_schema()
+
+    def remove_array_maxima(node: dict) -> None:
+        # Gemini expands bounded arrays when compiling the response grammar.
+        # Pydantic still enforces all array bounds on returned claims.
+        if node.get("type") == "array":
+            node.pop("maxItems", None)
+        for child in node.values():
+            if isinstance(child, dict):
+                remove_array_maxima(child)
+
+    remove_array_maxima(schema)
+    return schema
+
+
+EXTRACTION_SCHEMA = extraction_wire_schema()
 
 
 class GeminiExtractor(GeminiClient):

@@ -1,5 +1,41 @@
 # Test report
 
+## M3.2 — 2026-12-19
+
+### Diagnosis and repair
+
+Started from clean checkpoint `ff29c7e`. Baseline and extraction used the same `POST /v1/interactions` endpoint, `gemini-3.5-flash-lite`, full packet input, `store: false`, and `text` response format with `application/json`. Their system prompts and response schema content differed. Baseline's schema has two fields and one evidence array. Extraction sent the full Pydantic schema, including upper bounds on nested arrays of policies, conditions, exceptions, predicates, values, and citations. [Interactions v1 request reference](https://aistudio.google.com/api-reference/interactions-api/create-interaction?api-version=v1)
+
+Replaying the original extraction on `at-inclusive-boundary` reproduced HTTP 400 in 671.5 ms. A temporary transport reported only the HTTP status and allowlisted phrases. Gemini's error contained “too many states”, “schema”, and “constraint”. The diagnostic log contains no raw provider body, authentication header, or key. Google documents that bounded arrays multiply the number of states in its structured-output grammar. [Gemini structured-output schema complexity](https://aistudio.google.com/docs/structured-output#simplifying-complex-schemas)
+
+Removed only `maxItems` from the extraction wire schema. Local Pydantic validation still enforces array maxima, and the wire schema retains types, references, required fields, and minimum item counts. The replay kept the same packet, model, and prompt. Gemini returned HTTP 200 in 2,229.6 ms with 1,797 reported tokens (1,240 input and 557 output). The unchanged deterministic verifier returned `eligible` with `B`, `G`, and `P`, matching the gold label. Baseline is the production default in code and `.env.example`. Experimental `proof_first` remains opt-in.
+
+### Paired live check
+
+After the repaired extraction passed, both modes ran on the original representative subset. Requests were paced at least 6.5 seconds apart. The milestone used eight live requests in total, including the failed original extraction, the successful smoke test, and six paired calls. No quota rejection, retries, or fallbacks occurred.
+
+| Metric | Baseline | Experimental proof-first |
+| --- | ---: | ---: |
+| Correct decisions | 3/3 | 3/3 |
+| Mean evidence score / 60 | 57.14 | 60.00 |
+| Mean competition score / 100 | 97.14 | 100.00 |
+| Invalid responses | 0/3 | 0/3 |
+| Mean engine latency, excluding pacing waits | 1,041.9 ms | 2,146.5 ms |
+| Total reported tokens | 2,738 | 5,692 |
+| Fallbacks | 0/3 | 0/3 |
+
+| Case | Baseline | Proof-first |
+| --- | --- | --- |
+| `at-inclusive-boundary` | `eligible` · P, G, B · 100 | `eligible` · B, G, P · 100 |
+| `conflicting-cgpa` | `insufficient_info` · P, B, G, R · 91.43 | `insufficient_info` · G, P, R · 100 |
+| `exception-denied` | `ineligible` · P, G, W · 100 | `ineligible` · G, P, W · 100 |
+
+The single score difference was the baseline's extra `B` citation on the CGPA conflict. All three experimental results were verified, and the sample establishes live integration on these cases. Performance across the full dataset after the repair remains unmeasured. Baseline is the production default.
+
+### Offline verification
+
+On Python 3.11.5, all 48 tests passed with `unittest` (0.155 s) and pytest (0.67 s, 36 passing subtests). `pip check` found no broken requirements. The existing Starlette TestClient deprecation warning remains. New tests compare the two requests, check that the baseline's five-ID schema limit is retained, check the corrected extraction wire format, and reject oversized extraction output locally. The default and opt-in mode selection are also tested.
+
 ## M3.1 — 2026-12-19
 
 ### Method
@@ -26,7 +62,7 @@ The participant confirmed an unbilled project with limits of 15 requests per min
 
 Each absent response counted as incorrect and scored zero. Latency measures the engine attempt, including any provider calls and local validation, with artificial pacing waits removed. p95 uses the nearest-rank observation. The proof-first times measure upstream rejections. A second local check recomputed every score from the returned verdict and evidence IDs against the frozen labels.
 
-Gemini rejected every proof-first request before it supplied an extraction. The existing adapter classifies provider HTTP errors as unavailable, so none of these attempts reached deterministic verification or qualified for baseline fallback. The run recorded the status codes. The precise rejection reason remains unknown. Google documents structured-output schema complexity as one possible cause of HTTP 400. [Gemini structured-output limitations](https://aistudio.google.com/docs/structured-output#simplifying-complex-schemas)
+Gemini rejected every proof-first request before it supplied an extraction. The existing adapter classifies provider HTTP errors as unavailable, so none of these attempts reached deterministic verification or qualified for baseline fallback. This run recorded the status codes. The M3.2 replay identified the rejection reason above.
 
 ### Individual failures
 

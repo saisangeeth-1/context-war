@@ -2,7 +2,7 @@
 
 Mission 01 / Klymb Vibe Code Hackathon, December 19–20, 2026.
 
-**Checkpoint M3: proof-first eligibility engine.** The API supports deterministic verification of Gemini-extracted claims and retains the M2 model-only baseline. The benchmark contains 24 independently labelled fictional cases with 30 documents each. See [TEST_REPORT.md](TEST_REPORT.md) for measured results.
+**Checkpoint M3.2: baseline production default and experimental proof-first integration.** The benchmark contains 24 independently labelled fictional cases with 30 documents each. See [TEST_REPORT.md](TEST_REPORT.md) for measured results.
 
 ## Challenge
 
@@ -22,7 +22,7 @@ Full packet → Gemini extraction → citation validation → Python verificatio
             → smallest complete evidence set → decision and evidence IDs
 ```
 
-Set `CONTEXT_WAR_MODE=proof_first` (the default) or `CONTEXT_WAR_MODE=baseline` in the environment or local `.env` before starting FastAPI. Both modes send the entire packet in a stateless Gemini request and return exactly the same two response fields.
+The production default is `CONTEXT_WAR_MODE=baseline`. Set `CONTEXT_WAR_MODE=proof_first` in the environment or local `.env` before starting FastAPI to opt into the experimental verifier. Both modes send the entire packet in a stateless Gemini request and return exactly the same two response fields.
 
 - **Proof-first** extracts scoped policies, predicates, facts, exceptions, and unresolved issues with source IDs and verbatim excerpts. Python validates references, recomputes missing facts and conflicts, applies precedence, and evaluates decimal thresholds, boolean and categorical equality, and categorical membership. It uses a proof containing one established disqualifier when possible. Every applicable requirement must pass for eligibility.
 - **Evidence selection** considers complete proofs and chooses the smallest union of IDs. It breaks ties by sorted ID and preserves competing evidence alternatives so an overlapping document can support multiple requirements. An over-limit proof or exhausted search budget triggers fallback.

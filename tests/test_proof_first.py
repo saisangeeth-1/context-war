@@ -1,6 +1,8 @@
 import asyncio
 import json
+import os
 import unittest
+from unittest.mock import patch
 
 import httpx
 from fastapi.testclient import TestClient
@@ -8,7 +10,8 @@ from fastapi.testclient import TestClient
 from backend.app.engine import ProofFirstProvider
 from backend.app.extraction import Extraction
 from backend.app.main import configured_provider, create_app
-from backend.app.providers import GeminiExtractor, GeminiProvider, ProviderInvalidResponse, Settings
+from backend.app.providers import (GEMINI_URL, GeminiExtractor, GeminiProvider,
+                                   ProviderInvalidResponse, Settings)
 from backend.app.schemas import CaseRequest, DecisionResponse
 from backend.app.scoring import score
 from backend.app.verification import CannotVerify, verify
@@ -308,7 +311,57 @@ class ProviderTests(unittest.TestCase):
                 self.assertNotIn("decision", response.json())
 
     def test_configured_mode_selection(self):
-        self.assertIsInstance(configured_provider(Settings("", "model", 2, "baseline")), GeminiProvider)
-        self.assertIsInstance(configured_provider(Settings("", "model", 2)), ProofFirstProvider)
+        self.assertIsInstance(configured_provider(Settings("", "model", 2)), GeminiProvider)
+        self.assertIsInstance(configured_provider(Settings("", "model", 2, "proof_first")), ProofFirstProvider)
+        with patch.dict(os.environ, {}, clear=True), patch("backend.app.providers.load_dotenv"):
+            self.assertEqual(Settings.from_env().mode, "baseline")
         with self.assertRaises(ValueError):
             configured_provider(Settings("", "model", 2, "typo"))
+
+    def test_extraction_wire_schema_omits_array_maxima_only_from_provider_request(self):
+        requests = []
+
+        def mock(request):
+            self.assertEqual(request.method, "POST")
+            self.assertEqual(str(request.url), GEMINI_URL)
+            payload = json.loads(request.content)
+            requests.append(payload)
+            is_extraction = "facts" in payload["response_format"]["schema"]["properties"]
+            data = self.packet.extraction().model_dump() if is_extraction else {
+                "decision": "eligible", "evidence": ["P", "F"]}
+            return mock_interaction(data)
+
+        settings = Settings("unit-test", "gemini-3.5-flash-lite", 2)
+        transport = httpx.MockTransport(mock)
+        asyncio.run(GeminiProvider(settings, transport).decide(self.packet.case()))
+        asyncio.run(GeminiExtractor(settings, transport).extract(self.packet.case()))
+        baseline, extraction = requests
+        self.assertEqual({key: baseline[key] for key in ("model", "input", "store")},
+                         {key: extraction[key] for key in ("model", "input", "store")})
+        self.assertFalse(extraction["store"])
+        self.assertNotEqual(baseline["system_instruction"], extraction["system_instruction"])
+        self.assertEqual(extraction["response_format"]["type"], "text")
+        self.assertEqual(extraction["response_format"]["mime_type"], "application/json")
+        self.assertEqual(baseline["response_format"]["schema"]["properties"]["evidence"]["maxItems"], 5)
+
+        wire = extraction["response_format"]["schema"]
+        local = Extraction.model_json_schema()
+        self.assertNotIn('"maxItems"', json.dumps(wire))
+        self.assertEqual(wire["required"], local["required"])
+        self.assertEqual(wire["properties"]["facts"]["items"], local["properties"]["facts"]["items"])
+        self.assertEqual(wire["$defs"]["Predicate"]["properties"]["values"]["minItems"], 1)
+        self.assertEqual(local["properties"]["facts"]["maxItems"], 80)
+
+    def test_over_limit_extraction_response_still_rejected_locally(self):
+        extraction = self.packet.extraction().model_dump()
+        extraction["facts"] *= 81
+        transport = httpx.MockTransport(lambda _: mock_interaction(extraction))
+        extractor = GeminiExtractor(Settings("unit-test", "gemini-3.5-flash-lite", 2), transport)
+        with self.assertRaisesRegex(ProviderInvalidResponse, "invalid extraction"):
+            asyncio.run(extractor.extract(self.packet.case()))
+
+
+def mock_interaction(data):
+    return httpx.Response(200, json={"status": "completed", "steps": [
+        {"type": "model_output", "content": [{"type": "text", "text": json.dumps(data)}]},
+    ]})
