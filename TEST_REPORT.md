@@ -1,5 +1,72 @@
 # Test report
 
+## M4 — 2026-12-19
+
+### Method and offline verification
+
+Started from clean checkpoint `508694a`. Ran the repaired proof-first engine on the original 24-case set and used the already recorded M3.1 baseline scores for comparison. Those runs occurred separately. Both used `gemini-3.5-flash-lite`, the same case labels and the same baseline and extraction prompts. The repaired wire schema from M3.2 was used in M4.
+
+Created 10 fresh 30-document packets with independently assigned verdicts and accepted evidence sets. Cases cover final-policy replacement chains, similarly named companies, compound exceptions, equal-authority conflicts, explicit numeric boundaries, dated corrections, and misleading records. Validated all gold evidence IDs locally and froze the fixture at Git blob `f96f83d7181000177bd067306f45b1bab1e399b9` before either mode saw a holdout packet. The holdout runs alternated mode order within each pair. [Holdout cases and labels](benchmark/holdout.py)
+
+The shared cap was 70 Gemini requests, including fallback. Calls started at least 6.5 seconds apart under the previously confirmed 15 RPM, 250,000 TPM, and 500 RPD unbilled tier. The harness reserved a primary request for each scheduled attempt and halted on HTTP 429. Cases were attempted once without transport retries. Invalid or absent responses received zero decision and evidence points. Engine latency excludes pacing waits and includes fallback time where applicable. p95 uses the nearest-rank convention.
+
+All 48 offline tests passed under `unittest` (0.141 s) and pytest (0.61 s, 36 passing subtests). `pip check` found no broken requirements. The existing Starlette TestClient deprecation warning remains.
+
+### Original 24 cases
+
+| Metric | Baseline (M3.1, recorded) | Repaired proof-first (M4) |
+| --- | ---: | ---: |
+| Correct decisions | 23/24 (95.83%) | 20/24 (83.33%) |
+| Mean competition score / 100 | 94.10 | 83.33 |
+| Mean evidence score / 60 | 55.76 | 50.00 |
+| Invalid or absent responses | 0/24 | 4/24 (16.67%) |
+| Mean latency | 950.4 ms | 2,162.8 ms |
+| Median latency | 892.4 ms | 2,060.8 ms |
+| p95 latency | 1,443.0 ms | 3,777.3 ms |
+| Reported input / output tokens | 21,327 / 669 | 26,600 / 11,035 |
+| Reported total tokens | 21,996 | 37,635 |
+| Calls reporting token usage | 24/24 | 22/26 |
+| Baseline fallback attempts | 0/24 | 2/24 (8.33%) |
+
+The 20 valid proof-first responses all scored 100. Eighteen came from the deterministic verifier and two used baseline fallback (`cgpa-correction` and `unofficial-fact-rumor`, both `unsupported_proof`). Four cases received upstream HTTP 503 on extraction and scored zero without a decision or evidence. They were `conflicting-backlog`, `draft-versus-final`, `unofficial-policy-rumor`, and `wrong-student-and-company`. The baseline’s eight historical score losses remain listed in the M3.1 section. The separate run times limit what can be inferred about relative availability from this comparison.
+
+### Paired 10-case holdout
+
+| Metric | Baseline | Repaired proof-first |
+| --- | ---: | ---: |
+| Correct decisions | 10/10 | 10/10 |
+| Mean competition score / 100 | 99.14 | 98.80 |
+| Mean evidence score / 60 | 59.14 | 58.80 |
+| Invalid or absent responses | 0/10 | 0/10 |
+| Mean latency | 902.0 ms | 2,646.5 ms |
+| Median latency | 885.5 ms | 2,535.1 ms |
+| p95 latency | 1,103.8 ms | 3,626.9 ms |
+| Reported input / output tokens | 9,557 / 274 | 16,000 / 7,075 |
+| Reported total tokens | 9,831 | 23,075 |
+| Calls reporting token usage | 10/10 | 13/13 |
+| Baseline fallback attempts | 0/10 | 3/10 (30.00%) |
+
+| Case | Engine | Decision | Gold evidence | Returned evidence | Score / 100 |
+| --- | --- | --- | --- | --- | ---: |
+| `holdout-denied-exception-rumor` | Baseline | `ineligible` | P, F, W | P, F, W, U | 91.43 |
+| `holdout-conflicting-final-editions` | Proof-first | `insufficient_info` | P, Q, F | P, Q | 88.00 |
+
+The baseline included the unofficial waiver rumor `U` as an extra citation. Proof-first cited both conflicting policy editions but omitted the student record `F` that establishes why the conflict changes the verdict for this student. The other holdout responses scored 100. Seven proof-first attempts produced deterministic proofs. Three returned full-credit baseline fallbacks:
+
+| Case | Recorded fallback reason |
+| --- | --- |
+| `holdout-final-revision-chain` | `unsupported_proof` |
+| `holdout-correction-by-ledger-date` | `invalid_references` |
+| `holdout-disqualifier-with-scope-gap` | `invalid_references` |
+
+The paired holdout used 23 live calls. Together with 26 calls on the original cases, M4 used **49 of 70** allowed requests. Five of the 49 were baseline fallbacks. No quota rejection occurred. A local audit checked the frozen fixture hash and timestamps, recomputed all scores from the recorded decisions and IDs, and reconciled the call journal with the metrics.
+
+### Production recommendation
+
+Keep **baseline** as the production default. It scored higher on the paired holdout (99.14 vs. 98.80) with equal correctness and response validity. It also had the higher original-set competition score (94.10 vs. 83.33), although the baseline and proof-first original runs occurred separately and all four proof-first losses there were provider 503s. On the holdout, proof-first took 2.9 times as long on average and used 2.3 times the reported tokens while falling back in three cases. The runtime setting remains `baseline`.
+
+The holdout is small and synthetic. Each mode made one attempt per case, with no repeat-run estimate of variation. A 0.34-point holdout difference is descriptive. Verification also depends on extraction quality, and fallback results do not represent deterministic verification.
+
 ## M3.2 — 2026-12-19
 
 ### Diagnosis and repair

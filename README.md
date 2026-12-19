@@ -2,7 +2,7 @@
 
 Mission 01 / Klymb Vibe Code Hackathon, December 19–20, 2026.
 
-**Checkpoint M3.2: baseline production default and experimental proof-first integration.** The benchmark contains 24 independently labelled fictional cases with 30 documents each. See [TEST_REPORT.md](TEST_REPORT.md) for measured results.
+**Checkpoint M4: accuracy validation and production engine selection.** The original benchmark contains 24 fictional cases. M4 added 10 independently labelled holdouts. Each packet contains 30 documents. See [TEST_REPORT.md](TEST_REPORT.md) for the original-case comparison and paired holdout results.
 
 ## Challenge
 
@@ -128,6 +128,8 @@ python -m benchmark.run --confirmed-free-tier
 ```
 
 The default run uses up to eight calls, including up to two fallbacks. Use `--case` to choose up to three cases and `--fallback-limit 0` to measure extraction and verification without fallback. The report includes per-case response, score, provider status, latency, token usage, and fallback status. The runner stops on an unavailable provider.
+
+The M4 holdout labels were frozen before either engine ran on those packets. Baseline scored 99.14/100 and proof-first scored 98.80/100, with 10/10 correct decisions and zero invalid responses in both modes. The original-case comparison uses baseline observations from M3.1 and is reported separately. M4 recommends retaining `baseline` as the production default. [Holdout labels](benchmark/holdout.py) · [Full results](TEST_REPORT.md)
 
 ## Submission status
 
