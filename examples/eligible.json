@@ -1,0 +1,12 @@
+{
+  "case_id": "synthetic-001",
+  "question": "Does Mira qualify for the Orion placement drive?",
+  "documents": [
+    {"id":"D1","text":"Orion final eligibility policy: minimum CGPA 7.0, no active backlogs."},
+    {"id":"D2","text":"Earlier draft Orion policy (not effective): minimum CGPA 7.5."},
+    {"id":"D3","text":"Official registrar statement: Mira's CGPA is 7.2."},
+    {"id":"D4","text":"Informal group message: Orion changed the minimum CGPA to 8.0."},
+    {"id":"D5","text":"Official examination record: Mira has zero active backlogs."},
+    {"id":"D6","text":"Library hours: 8 AM to 8 PM."}
+  ]
+}
