@@ -2,7 +2,7 @@
 
 Mission 01 / Klymb Vibe Code Hackathon, December 19–20, 2026.
 
-**Checkpoint M5.1: evidence workstation.** The React dashboard edits fictional case packets, runs the existing engines, inspects returned evidence, and compares the original with an isolated simulation. `baseline` remains the production default. See [TEST_REPORT.md](TEST_REPORT.md) for verification results.
+**Checkpoint M6: public Hobby deployment.** The React dashboard edits fictional case packets, runs the existing engines, inspects returned evidence, and compares the original with an isolated simulation. `baseline` is the production default. [Live workbench](https://context-war-rho.vercel.app/) · [Verification results](TEST_REPORT.md)
 
 ## Run the dashboard locally
 
@@ -21,6 +21,12 @@ Open [the local workbench](http://127.0.0.1:8000/). FastAPI serves `frontend/dis
 - Start a **New simulation** to copy the original case. Edit the simulated records or question and run both packets with the same selected engine. The comparison shows both decisions, evidence IDs, and each changed record. Packet edits are held in the current browser session.
 - On desktop, the document index and source reader sit alongside the verdict. On mobile the verdict appears first, with evidence links that take you to the source. The theme control follows the system preference initially and remembers your choice in the current browser.
 - Selecting **Run analysis** or **Run simulation** sends the fictional packet to the configured provider. Confirm free-tier access and disabled paid billing before using live inference.
+
+## Vercel Hobby deployment
+
+Deploy from the repository root in a Hobby scope. `vercel.json` selects FastAPI and builds the Vite frontend from the lockfile. The root `app.py` exports the existing ASGI app, with Python runtime dependencies pinned in `requirements.txt`. FastAPI serves the frontend build and API from the same origin. [Vercel FastAPI deployment](https://vercel.com/docs/frameworks/backend/fastapi)
+
+In the Context War project, set `GEMINI_API_KEY` as a sensitive **Production** environment variable. Baseline is the default engine. The production browser bundle uses relative API paths and requires no browser-side key. [Vercel environment variable setup](https://vercel.com/docs/cli/env)
 
 ## Challenge
 
@@ -155,13 +161,14 @@ The M4 holdout labels were frozen before either engine ran on those packets. Bas
 
 ## Submission status
 
-- Live deployment URL: **not yet available**.
-- Deployed Git commit: **not yet deployed**.
-- Public GitHub repository: **not yet created**.
+- Live workbench, simulator, and evidence inspector. [Production URL](https://context-war-rho.vercel.app/)
+- Public GitHub repository with the original commit history. [saisangeeth-1/context-war](https://github.com/saisangeeth-1/context-war)
+- Vercel Hobby production source. [`c234658`](https://github.com/saisangeeth-1/context-war/commit/c234658654a1c4223813912efe558505bf4076a4)
+- The judging route accepts `POST` and returns exactly `decision` and `evidence`. [Judging endpoint](https://context-war-rho.vercel.app/api/context-war) · [Health](https://context-war-rho.vercel.app/api/health) · [API docs](https://context-war-rho.vercel.app/docs)
 - AI usage log: [PROMPTS.md](PROMPTS.md).
 - Only fictional records should be used. Free-tier data terms permit Google to use content to improve products; `store=false` makes the API call stateless but is not a broader privacy guarantee.
 - No secrets should appear in the public repo, documentation or demo.
-- Public-hosting quotas and abuse protection remain open. The provisional request field names still need confirmation against official starter materials.
+- Sustained public traffic and abuse protection remain unmeasured. The provisional request field names still need confirmation against official starter materials. The hackathon entry awaits manual submission.
 - Built with AI assistance using ChatGPT. Development began December 19 after the event kickoff. Earlier project code was not reused.
 
 ## References

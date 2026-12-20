@@ -1,5 +1,31 @@
 # Test report
 
+## M6 — 2026-12-20
+
+Started from `3dab9b2` and published the full `main` history. Before the first push, the secret audit checked 45 workspace files and all reachable Git ref and reflog objects, including eight commits and 75 blobs. It found zero matches for the configured Gemini key, common provider tokens, private keys, credential-bearing URLs or prohibited filenames. The post-deployment audit also found zero matches across the deployed history and working documentation. The uploaded Vercel archives came from Git commits and excluded local credentials. `GEMINI_API_KEY` is a sensitive server-side Production variable on a verified Hobby project. The configured key was absent from the public HTML and its JavaScript and CSS assets.
+
+| Local regression | Actual result |
+| --- | --- |
+| Backend `unittest` and pytest | 53 passed in each runner, with 38 pytest subtests passed |
+| `pip check` | No broken requirements |
+| Frontend Vitest | 5 passed |
+| Chromium integration | 5 passed, using offline analysis fixtures |
+| TypeScript and Vite production build | Passed |
+
+The first cloud build returned HTTP 404 and had no app output. Setting `framework` to `fastapi` explicitly and running the Vite build resolved that packaging issue. The next build returned HTTP 500 because FastAPI was absent at runtime. The final configuration uses a root ASGI entrypoint and the existing pinned `requirements.txt`. Vercel installed from that file, built the frontend, and promoted the working release. The app, engines, prompts, and benchmark data were preserved.
+
+The unauthenticated production alias returned HTTP 200 for the frontend, JavaScript bundle, health check, sample feed, API docs, and OpenAPI JSON. OpenAPI exposed exactly `decision` and `evidence` as properties of the judging response. Generated deployment and scope aliases redirected to Vercel Authentication. The production alias is the public judging origin. [Production workbench](https://context-war-rho.vercel.app/) · [Health](https://context-war-rho.vercel.app/api/health) · [API docs](https://context-war-rho.vercel.app/docs)
+
+| Live production smoke | HTTP | Verdict | Evidence | Measured engine latency |
+| --- | ---: | --- | --- | ---: |
+| `POST /api/context-war`, `examples/eligible.json` | 200 | `eligible` | D1, D3, D5 | — |
+| Dashboard original inclusive threshold | 200 | `eligible` | P, G, B | 560.5 ms |
+| Dashboard what-if with CGPA changed from 7.0 to 6.8 in `G` | 200 | `ineligible` | P, G | 673.7 ms |
+
+All three responses had valid evidence IDs. The judging request returned exactly the two required fields. In fresh Chromium, the evidence inspector opened the source for `P`, and the simulator showed both decisions and the changed record. Returning to the workspace confirmed the original CGPA remained 7.0. The baseline engine was used in all three requests. No quota rejection occurred. These checks used **three of eight** requested Gemini calls and were not a benchmark rerun.
+
+The Vercel production artifact is `c234658654a1c4223813912efe558505bf4076a4` (deployment `dpl_5CZhpRQSZGhqpQDXf4vvLVjWvM4g`). This report is a documentation follow-up to that deployed source. The public repository and its default branch were checked without authentication. The hackathon entry was not submitted. [Deployed source](https://github.com/saisangeeth-1/context-war/commit/c234658654a1c4223813912efe558505bf4076a4) · [Public repository](https://github.com/saisangeeth-1/context-war)
+
 ## M5.1 — 2026-12-19
 
 Preserved checkpoint `7294ebc`. This was a frontend visual refinement. The backend, API client, analysis hook, benchmark fixtures, benchmark values, dependency manifests, and baseline production default were checked against that checkpoint. M5.1 made zero Gemini calls.
