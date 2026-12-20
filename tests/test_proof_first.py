@@ -274,10 +274,11 @@ class ProviderTests(unittest.TestCase):
 
     def test_exact_api_response_and_provider_metrics(self):
         provider, calls = self.provider()
+        case = self.packet.case()
         with TestClient(create_app(provider)) as client:
-            response = client.post("/api/context-war", json=self.packet.case().model_dump())
+            response = client.post("/api/context-war", json=case.model_dump())
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json(), {"decision": "eligible", "evidence": ["F", "P"]})
+        self.assertEqual(response.json(), {"case_id": case.case_id, "decision": "eligible", "evidence": ["F", "P"]})
         self.assertEqual([(call.purpose, call.http_status, call.tokens) for call in calls],
                          [("extraction", 200, {"total_tokens": 123})])
 

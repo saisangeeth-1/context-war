@@ -14,6 +14,10 @@ from .providers import (DecisionProvider, GeminiExtractor, GeminiProvider, Provi
 from .schemas import CaseRequest, DecisionResponse
 
 
+class JudgingResponse(DecisionResponse):
+    case_id: str
+
+
 def configured_provider(settings: Settings) -> DecisionProvider:
     baseline = GeminiProvider(settings)
     if settings.mode == "baseline":
@@ -39,13 +43,13 @@ def create_app(provider: DecisionProvider | None = None, *,
     async def health():
         return {"status": "ok"}  # Liveness only; not proof of live model availability.
 
-    @app.post("/api/context-war", response_model=DecisionResponse)
+    @app.post("/api/context-war", response_model=JudgingResponse)
     async def decide(case: CaseRequest):
         try:
             raw = await app.state.provider.decide(case)
             result = DecisionResponse.model_validate(raw)
             result.validate_against(case)
-            return result
+            return JudgingResponse(case_id=case.case_id, decision=result.decision, evidence=result.evidence)
         except ProviderUnavailable as exc:
             raise HTTPException(status_code=503, detail=str(exc)) from None
         except (ProviderInvalidResponse, ValidationError, ValueError):

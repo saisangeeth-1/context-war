@@ -36,10 +36,10 @@ class FoundationTests(unittest.TestCase):
         with TestClient(create_app(FixedProvider())) as client:
             self.assertEqual(client.get("/api/health").json(), {"status": "ok"})
 
-    def test_exact_response(self):
-        response = self.post(FixedProvider())
+    def test_exact_response_echoes_request_case_id(self):
+        response = self.post(FixedProvider(), {**SAMPLE, "case_id": "CW-001"})
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json(), EXPECTED)
+        self.assertEqual(response.json(), {"case_id": "CW-001", "decision": "eligible", "evidence": ["D1", "D3", "D5"]})
 
     def test_all_decisions_accepted(self):
         for decision in ["eligible", "ineligible", "insufficient_info"]:
@@ -63,6 +63,10 @@ class FoundationTests(unittest.TestCase):
 
     def test_extra_response_fields(self):
         self.assertEqual(self.post(FixedProvider({**EXPECTED, "explanation":"extra"})).status_code, 502)
+
+    def test_provider_cannot_supply_case_id(self):
+        response = self.post(FixedProvider({**EXPECTED, "case_id": "provider-id"}))
+        self.assertEqual(response.status_code, 502)
 
     def test_duplicate_input_ids(self):
         bad = copy.deepcopy(SAMPLE)
@@ -99,7 +103,7 @@ class FoundationTests(unittest.TestCase):
                 ]
             })
         provider = GeminiProvider(Settings("unit-test-key", "gemini-3.5-flash-lite", 2), httpx.MockTransport(handler))
-        self.assertEqual(self.post(provider).json(), EXPECTED)
+        self.assertEqual(self.post(provider).json(), {"case_id": SAMPLE["case_id"], **EXPECTED})
 
     def test_provider_quota(self):
         provider = GeminiProvider(Settings("unit-test-key", "gemini-3.5-flash-lite", 2),
